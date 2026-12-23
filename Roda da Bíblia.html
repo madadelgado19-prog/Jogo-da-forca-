@@ -1,0 +1,1740 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Roda da Bíblia</title>
+  <style>
+    /* =========================================================================
+       1. TOKENS DE DESIGN, FONTES NATIVAS E RESET DEFENSIVO (100% EMBUTIDO)
+       ========================================================================= */
+    :root {
+      --bg-navy: #0f172a;
+      --bg-deep: #0b1120;
+      --card-slate: #1e293b;
+      --card-inner: #162033;
+      --gold-main: #f59e0b;
+      --gold-dark: #b45309;
+      --gold-soft: rgba(245, 158, 11, 0.16);
+      --gold-light: #fde68a;
+      --text-light: #f8fafc;
+      --text-muted: #cbd5e1;
+      --text-dim: #94a3b8;
+      --emerald-ok: #10b981;
+      --emerald-bg: rgba(16, 185, 129, 0.18);
+      --rose-err: #f43f5e;
+      --rose-bg: rgba(244, 63, 94, 0.18);
+      --font-body: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --font-display: ui-rounded, "SF Pro Rounded", "Segoe UI", Roboto, Arial, sans-serif;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      max-width: 100%;
+      overflow-x: hidden;
+      font-family: var(--font-body);
+      color: var(--text-light);
+      background: linear-gradient(180deg, #0b1120 0%, #0f172a 55%, #172036 100%);
+      user-select: none;
+      line-height: 1.42;
+      min-height: 100vh;
+    }
+
+    h1, h2, h3, .font-display {
+      font-family: var(--font-display);
+      margin: 0;
+    }
+
+    p {
+      margin: 0;
+    }
+
+    button, input {
+      font-family: inherit;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* =========================================================================
+       2. ANIMAÇÕES LEVES
+       ========================================================================= */
+    @keyframes fadeSlideUp {
+      0% { transform: translateY(8px) scale(0.98); opacity: 0.15; }
+      100% { transform: translateY(0) scale(1); opacity: 1; }
+    }
+
+    @keyframes pointerTick {
+      0% { transform: translateX(-50%) rotate(0deg); }
+      45% { transform: translateX(-50%) rotate(-16deg); }
+      100% { transform: translateX(-50%) rotate(0deg); }
+    }
+
+    @keyframes toastPop {
+      0% { transform: translate(-50%, 6px) scale(0.94); opacity: 0; }
+      15% { transform: translate(-50%, 0) scale(1.02); opacity: 1; }
+      85% { transform: translate(-50%, 0) scale(1); opacity: 1; }
+      100% { transform: translate(-50%, -12px) scale(0.96); opacity: 0; }
+    }
+
+    .animate-enter {
+      animation: fadeSlideUp 0.24s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .pointer-tick {
+      animation: pointerTick 0.13s ease-out;
+    }
+
+    .animate-toast {
+      animation: toastPop 2.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* =========================================================================
+       3. CONTÊINER PRINCIPAL CENTRALIZADO (MAX-WIDTH: 440PX)
+       ========================================================================= */
+    .app-container {
+      width: 100%;
+      max-width: 440px;
+      min-width: 0;
+      margin: 0 auto;
+      padding: 10px 10px 44px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .card {
+      width: 100%;
+      min-width: 0;
+      background-color: var(--card-slate);
+      border: 1.5px solid rgba(245, 158, 11, 0.45);
+      border-radius: 20px;
+      padding: 13px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .card.gold-border {
+      border: 2px solid var(--gold-main);
+    }
+
+    .inner-box {
+      width: 100%;
+      min-width: 0;
+      background-color: var(--card-inner);
+      border: 1px solid rgba(245, 158, 11, 0.32);
+      border-radius: 15px;
+      padding: 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    /* Toast Flutuante */
+    .toast-wrapper {
+      pointer-events: none;
+      position: fixed;
+      top: 66px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 60;
+      max-width: 92vw;
+      width: max-content;
+    }
+
+    .toast-pill {
+      padding: 8px 16px;
+      border-radius: 999px;
+      background-color: #1e293b;
+      border: 2px solid var(--gold-main);
+      color: var(--gold-light);
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: 0.82rem;
+      text-align: center;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+    }
+
+    /* =========================================================================
+       4. CABEÇALHO SUPERIOR
+       ========================================================================= */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .brand-title {
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: var(--gold-light);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .pill-btn {
+      height: 36px;
+      padding: 0 11px;
+      border-radius: 12px;
+      background-color: var(--card-inner);
+      border: 1.5px solid rgba(245, 158, 11, 0.5);
+      color: var(--text-light);
+      font-size: 0.78rem;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      cursor: pointer;
+      transition: transform 0.08s ease, background-color 0.15s ease;
+    }
+
+    .pill-btn:active {
+      transform: scale(0.95);
+    }
+
+    .pill-btn.icon-only {
+      width: 36px;
+      padding: 0;
+      font-size: 1rem;
+    }
+
+    /* =========================================================================
+       5. TELA DE CONFIGURAÇÃO (1, 2 OU 3 JOGADORES)
+       ========================================================================= */
+    .hero-header {
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 0;
+    }
+
+    .hero-emojis {
+      font-size: 2rem;
+      line-height: 1.1;
+    }
+
+    .hero-title {
+      font-size: 1.32rem;
+      font-weight: 900;
+      color: var(--gold-main);
+    }
+
+    .hero-subtitle {
+      font-size: 0.81rem;
+      color: var(--text-muted);
+      line-height: 1.42;
+    }
+
+    .count-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 7px;
+      width: 100%;
+    }
+
+    .count-btn {
+      padding: 10px 6px;
+      border-radius: 13px;
+      border: 1.5px solid #334155;
+      background-color: var(--card-inner);
+      color: var(--text-muted);
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: 0.8rem;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.15s ease;
+    }
+
+    .count-btn.active {
+      border-color: var(--gold-main);
+      background-color: var(--gold-soft);
+      color: var(--gold-light);
+      box-shadow: 0 0 0 1px var(--gold-main);
+    }
+
+    .fields-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      width: 100%;
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .field-label {
+      font-size: 0.77rem;
+      font-weight: 800;
+      color: var(--gold-light);
+    }
+
+    .text-input {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1.5px solid #334155;
+      background-color: var(--bg-deep);
+      color: var(--text-light);
+      font-size: 0.9rem;
+      font-weight: 700;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+
+    .text-input:focus {
+      border-color: var(--gold-main);
+    }
+
+    .room-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .room-badge {
+      padding: 6px 11px;
+      border-radius: 999px;
+      background-color: var(--gold-soft);
+      border: 1.5px solid var(--gold-main);
+      color: var(--gold-light);
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: 0.78rem;
+    }
+
+    .mode-note {
+      font-size: 0.76rem;
+      color: var(--text-dim);
+      line-height: 1.38;
+    }
+
+    /* Botão 3D Dourado e Secundários */
+    .btn-primary-gold {
+      width: 100%;
+      padding: 13px 16px;
+      border-radius: 15px;
+      border: 1.5px solid #b45309;
+      border-bottom-width: 4px;
+      background: linear-gradient(180deg, #fbbf24 0%, #f59e0b 100%);
+      color: #0f172a;
+      font-family: var(--font-display);
+      font-weight: 900;
+      font-size: 0.95rem;
+      letter-spacing: 0.02em;
+      text-align: center;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(245, 158, 11, 0.28);
+      transition: transform 0.08s ease, filter 0.15s ease, opacity 0.15s ease;
+    }
+
+    .btn-primary-gold:active:not(:disabled) {
+      transform: translateY(2px);
+      border-bottom-width: 2px;
+    }
+
+    .btn-primary-gold:disabled {
+      opacity: 0.52;
+      cursor: default;
+    }
+
+    .btn-secondary {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 13px;
+      border: 1.5px solid #475569;
+      border-bottom-width: 3px;
+      background-color: var(--card-inner);
+      color: var(--text-light);
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: 0.82rem;
+      text-align: center;
+      cursor: pointer;
+      transition: transform 0.08s ease, background-color 0.15s ease;
+    }
+
+    .btn-secondary:active {
+      transform: translateY(2px);
+      border-bottom-width: 1.5px;
+    }
+
+    /* =========================================================================
+       6. TELA DE JOGO: PLACAR DOS JOGADORES (1, 2 OU 3) & ROLETA
+       ========================================================================= */
+    .turn-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 11px;
+      border-radius: 13px;
+      background-color: var(--gold-soft);
+      border: 1.5px solid var(--gold-main);
+    }
+
+    .turn-who {
+      font-family: var(--font-display);
+      font-size: 0.86rem;
+      font-weight: 900;
+      color: var(--gold-light);
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .round-tag {
+      font-size: 0.72rem;
+      font-weight: 800;
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    .scoreboard-grid {
+      display: grid;
+      gap: 7px;
+      width: 100%;
+    }
+
+    .scoreboard-grid.cols-1 {
+      grid-template-columns: 1fr;
+    }
+
+    .scoreboard-grid.cols-2 {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .scoreboard-grid.cols-3 {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .player-card {
+      background-color: var(--card-inner);
+      border: 1.5px solid #334155;
+      border-radius: 14px;
+      padding: 8px 7px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      min-width: 0;
+      transition: all 0.2s ease;
+    }
+
+    .player-card.active-turn {
+      border: 2px solid var(--gold-main);
+      background-color: rgba(245, 158, 11, 0.16);
+      box-shadow: 0 0 12px rgba(245, 158, 11, 0.25);
+      transform: translateY(-1px);
+    }
+
+    .player-tag {
+      font-size: 0.64rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--text-dim);
+    }
+
+    .player-card.active-turn .player-tag {
+      color: var(--gold-main);
+    }
+
+    .player-name {
+      font-size: 0.82rem;
+      font-weight: 800;
+      color: var(--text-light);
+      width: 100%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .player-score {
+      font-family: var(--font-display);
+      font-size: 0.96rem;
+      font-weight: 900;
+      color: var(--gold-light);
+    }
+
+    /* Palco da Roleta */
+    .wheel-section {
+      align-items: center;
+    }
+
+    .wheel-stage {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding-top: 6px;
+    }
+
+    .wheel-frame {
+      position: relative;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .wheel-pointer {
+      position: absolute;
+      top: -11px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 20;
+      pointer-events: none;
+      line-height: 1;
+    }
+
+    .wheel-canvas {
+      display: block;
+      border-radius: 50%;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+    }
+
+    .center-hub-btn {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 10;
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background-color: #0f172a;
+      border: 3px solid var(--gold-main);
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.15rem;
+      cursor: pointer;
+    }
+
+    .center-hub-btn:active {
+      transform: translate(-50%, -50%) scale(0.93);
+    }
+
+    /* =========================================================================
+       7. CARTÃO DA PERGUNTA BÍBLICA E ALTERNATIVAS
+       ========================================================================= */
+    .q-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .q-cat-pill {
+      padding: 4px 10px;
+      border-radius: 999px;
+      background-color: var(--gold-soft);
+      border: 1px solid var(--gold-main);
+      color: var(--gold-light);
+      font-size: 0.74rem;
+      font-weight: 800;
+    }
+
+    .q-pts-pill {
+      padding: 4px 9px;
+      border-radius: 10px;
+      background-color: rgba(16, 185, 129, 0.18);
+      border: 1px solid var(--emerald-ok);
+      color: #6ee7b7;
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: 0.76rem;
+      flex-shrink: 0;
+    }
+
+    .q-prompt {
+      font-family: var(--font-display);
+      font-size: 0.95rem;
+      font-weight: 800;
+      color: var(--text-light);
+      line-height: 1.4;
+      overflow-wrap: break-word;
+    }
+
+    .options-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      width: 100%;
+    }
+
+    .option-btn {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 13px;
+      border: 1.5px solid #334155;
+      background-color: var(--card-inner);
+      color: var(--text-light);
+      font-size: 0.85rem;
+      font-weight: 700;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .option-btn:hover:not(:disabled) {
+      border-color: var(--gold-main);
+      background-color: #1e2b45;
+    }
+
+    .option-btn:disabled {
+      cursor: default;
+    }
+
+    .option-btn.correct {
+      border-color: var(--emerald-ok);
+      background-color: var(--emerald-bg);
+      color: #ecfdf5;
+    }
+
+    .option-btn.wrong {
+      border-color: var(--rose-err);
+      background-color: var(--rose-bg);
+      color: #ffe4e6;
+    }
+
+    .opt-letter {
+      width: 24px;
+      height: 24px;
+      border-radius: 8px;
+      background-color: rgba(248, 250, 252, 0.08);
+      border: 1px solid rgba(248, 250, 252, 0.18);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.74rem;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+
+    .answer-feedback {
+      padding: 10px 12px;
+      border-radius: 13px;
+      font-size: 0.82rem;
+      line-height: 1.42;
+      border: 1.5px solid var(--emerald-ok);
+      background-color: var(--emerald-bg);
+      color: #ecfdf5;
+    }
+
+    .answer-feedback.is-wrong {
+      border-color: var(--gold-main);
+      background-color: var(--gold-soft);
+      color: var(--gold-light);
+    }
+
+    .ref-tag {
+      display: inline-block;
+      margin-top: 4px;
+      font-size: 0.74rem;
+      font-weight: 800;
+      color: var(--gold-light);
+    }
+
+    /* =========================================================================
+       8. PÓDIO FINAL
+       ========================================================================= */
+    .podium-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      width: 100%;
+    }
+
+    .podium-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 12px;
+      border-radius: 14px;
+      background-color: var(--card-inner);
+      border: 1.5px solid #334155;
+    }
+
+    .podium-row.first {
+      border-color: var(--gold-main);
+      background-color: var(--gold-soft);
+    }
+
+    .podium-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .podium-medal {
+      font-size: 1.35rem;
+      flex-shrink: 0;
+    }
+
+    .podium-name {
+      font-size: 0.9rem;
+      font-weight: 800;
+      color: var(--text-light);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .podium-pts {
+      font-family: var(--font-display);
+      font-size: 0.92rem;
+      font-weight: 900;
+      color: var(--gold-light);
+      flex-shrink: 0;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Toast Flutuante -->
+  <div id="toast-container" class="toast-wrapper hidden">
+    <div id="toast-badge" class="toast-pill">+15 pontos!</div>
+  </div>
+
+  <div class="app-container">
+
+    <!-- ================= CABEÇALHO COMPACTO ================= -->
+    <header class="card" style="padding: 10px 12px;">
+      <div class="top-bar">
+        <div class="brand-group">
+          <span style="font-size: 1.2rem; flex-shrink: 0;">📖</span>
+          <h1 class="brand-title">Roda da Bíblia</h1>
+        </div>
+
+        <div class="top-actions">
+          <button id="btn-back-setup" type="button" class="pill-btn hidden" title="Configurar jogadores">
+            👥 Jogadores
+          </button>
+          <button id="btn-sound" type="button" class="pill-btn icon-only" title="Som ligado ou mudo" aria-label="Alternar som">
+            🔊
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- ================= TELA 1: CONFIGURAÇÃO DOS JOGADORES ================= -->
+    <section id="screen-setup" class="card gold-border animate-enter">
+      <div class="hero-header">
+        <div class="hero-emojis">📖✨📱</div>
+        <h2 class="hero-title">Roda da Bíblia Conectada</h2>
+        <p class="hero-subtitle">
+          Modo <strong>Passa e Joga</strong> no mesmo aparelho para <strong>1, 2 ou 3 jogadores</strong>! A vez alterna automaticamente a cada rodada com placar individual.
+        </p>
+      </div>
+
+      <!-- Seletor de 1, 2 ou 3 jogadores -->
+      <div class="count-grid" role="group" aria-label="Quantidade de jogadores">
+        <button type="button" class="count-btn" data-count="1">1 Jogador</button>
+        <button type="button" class="count-btn" data-count="2">2 Jogadores</button>
+        <button type="button" class="count-btn active" data-count="3">3 Jogadores</button>
+      </div>
+
+      <!-- Campos de nomes dinâmicos -->
+      <div class="fields-stack">
+        <div id="field-p1" class="field-group">
+          <label class="field-label" for="input-p1">Nome do Jogador 1</label>
+          <input id="input-p1" type="text" class="text-input" maxlength="18" value="Mada" placeholder="Ex.: Mada" />
+        </div>
+
+        <div id="field-p2" class="field-group">
+          <label class="field-label" for="input-p2">Nome do Jogador 2</label>
+          <input id="input-p2" type="text" class="text-input" maxlength="18" value="Bruna" placeholder="Ex.: Bruna" />
+        </div>
+
+        <div id="field-p3" class="field-group">
+          <label class="field-label" for="input-p3">Nome do Jogador 3</label>
+          <input id="input-p3" type="text" class="text-input" maxlength="18" value="Bárbara" placeholder="Ex.: Bárbara" />
+        </div>
+      </div>
+
+      <!-- Código de sala organizador -->
+      <div class="inner-box">
+        <div class="room-row">
+          <span id="room-code-badge" class="room-badge">SALA: FE-412</span>
+          <button id="btn-gen-room" type="button" class="pill-btn" style="height: 32px; font-size: 0.74rem;">
+            🎲 Novo Código
+          </button>
+        </div>
+        <p class="mode-note">
+          Revezem o celular entre os jogadores: cada um gira a roda na sua vez, responde e soma pontos no placar da sala!
+        </p>
+      </div>
+
+      <button id="btn-start-game" type="button" class="btn-primary-gold">
+        ▶ ENTRAR NA RODA
+      </button>
+    </section>
+
+    <!-- ================= TELA 2: JOGO DA RODA ================= -->
+    <main id="screen-game" class="hidden" style="display: flex; flex-direction: column; gap: 10px;">
+
+      <!-- Placar e Indicador de Vez -->
+      <section class="card">
+        <div class="turn-banner">
+          <span id="lbl-current-turn" class="turn-who">✨ Vez de: Mada</span>
+          <span id="lbl-round-info" class="round-tag">Rodada 1</span>
+        </div>
+
+        <div id="scoreboard-grid" class="scoreboard-grid cols-3">
+          <!-- Cartões dos jogadores preenchidos via JS -->
+        </div>
+      </section>
+
+      <!-- Roleta Interativa -->
+      <section class="card wheel-section">
+        <p id="wheel-status-hint" style="font-size: 0.76rem; color: var(--text-muted); text-align: center;">
+          Toque na roda ou no botão dourado para girar!
+        </p>
+
+        <div id="wheel-stage" class="wheel-stage">
+          <div id="wheel-frame" class="wheel-frame">
+            <div id="wheel-pointer" class="wheel-pointer">
+              <svg width="26" height="30" viewBox="0 0 28 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M14 30L2.5 8C1.2 5.5 3 2.5 5.8 2.5H22.2C25 2.5 26.8 5.5 25.5 8L14 30Z" fill="#f59e0b" stroke="#0f172a" stroke-width="2.5"/>
+                <circle cx="14" cy="9" r="3.2" fill="#fef3c7"/>
+              </svg>
+            </div>
+
+            <canvas id="wheel-canvas" class="wheel-canvas"></canvas>
+
+            <button id="btn-center-spin" type="button" class="center-hub-btn" aria-label="Girar a roda">
+              📖
+            </button>
+          </div>
+        </div>
+
+        <button id="btn-spin-wheel" type="button" class="btn-primary-gold">
+          🎡 GIRAR A RODA
+        </button>
+      </section>
+
+      <!-- Cartão da Pergunta Bíblica (aparece após o giro) -->
+      <section id="question-card" class="card gold-border hidden animate-enter">
+        <div class="q-header">
+          <span id="q-category-pill" class="q-cat-pill">📜 Antigo Testamento</span>
+          <span id="q-points-pill" class="q-pts-pill">+15 pts</span>
+        </div>
+
+        <p id="q-prompt-text" class="q-prompt">
+          Pergunta bíblica aqui...
+        </p>
+
+        <div id="q-options-list" class="options-stack">
+          <!-- 3 alternativas preenchidas via JS -->
+        </div>
+
+        <div id="q-feedback-box" class="answer-feedback hidden">
+          <!-- Feedback e referência bíblica após responder -->
+        </div>
+
+        <button id="btn-next-turn" type="button" class="btn-primary-gold hidden">
+          ➡️ Próxima Vez
+        </button>
+      </section>
+
+      <!-- Botão para Encerrar & Ver Pódio -->
+      <button id="btn-finish-podium" type="button" class="btn-secondary">
+        🏆 Encerrar & Ver Pódio
+      </button>
+    </main>
+
+    <!-- ================= TELA 3: PÓDIO FINAL ================= -->
+    <section id="screen-podium" class="card gold-border hidden animate-enter">
+      <div class="hero-header">
+        <div class="hero-emojis">🏆✨👑</div>
+        <h2 class="hero-title">Pódio da Roda da Bíblia</h2>
+        <p id="podium-subtitle" class="hero-subtitle">
+          Parabéns a todos pela comunhão e aprendizado na Palavra!
+        </p>
+      </div>
+
+      <div id="podium-list" class="podium-list">
+        <!-- Medalhas e pontuações preenchidas via JS -->
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 4px;">
+        <button id="btn-play-again" type="button" class="btn-primary-gold">
+          🔄 Jogar Novamente
+        </button>
+        <button id="btn-podium-setup" type="button" class="btn-secondary">
+          👥 Alterar Jogadores
+        </button>
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      /* =========================================================================
+         1. FATIAS DA ROLETA (8 TEMAS BÍBLICOS)
+         ========================================================================= */
+      const SLICES = [
+        { id: "antigo", label: "Antigo Test.", fullName: "Antigo Testamento", emoji: "📜", points: 15, color: "#1d4ed8", textColor: "#ffffff" },
+        { id: "novo", label: "Novo Test.", fullName: "Novo Testamento", emoji: "✝️", points: 15, color: "#047857", textColor: "#ffffff" },
+        { id: "personagens", label: "Personagens", fullName: "Personagens", emoji: "👑", points: 15, color: "#6d28d9", textColor: "#ffffff" },
+        { id: "milagres", label: "Milagres", fullName: "Milagres", emoji: "✨", points: 20, color: "#b45309", textColor: "#ffffff" },
+        { id: "salmos", label: "Salmos & Prov.", fullName: "Salmos & Provérbios", emoji: "🎶", points: 15, color: "#0e7490", textColor: "#ffffff" },
+        { id: "parabolas", label: "Parábolas", fullName: "Parábolas", emoji: "🌾", points: 20, color: "#be123c", textColor: "#ffffff" },
+        { id: "bencao", label: "Bônus Bênção", fullName: "Bônus Bênção (+15)", emoji: "🎁", points: 25, color: "#f59e0b", textColor: "#0f172a" },
+        { id: "desafio", label: "Desafio Rápido", fullName: "Desafio Rápido", emoji: "⚡", points: 20, color: "#4338ca", textColor: "#ffffff" }
+      ];
+
+      /* =========================================================================
+         2. BANCO COM 42 PERGUNTAS BÍBLICAS EDIFICANTES E REFERÊNCIAS
+         ========================================================================= */
+      const QUESTIONS_DB = [
+        // Antigo Testamento (6)
+        { id: "at_1", cat: "antigo", q: "De qual madeira Deus instruiu Noé a construir a arca?", opts: ["Madeira de gofer (cipreste)", "Madeira de oliveira", "Madeira de cedro"], ans: 0, ref: "Gênesis 6:14 — Deus deu a Noé as medidas exatas e a madeira de gofer para salvar sua família." },
+        { id: "at_2", cat: "antigo", q: "Quantos dias e noites choveu sobre a terra durante o dilúvio de Noé?", opts: ["30 dias e 30 noites", "40 dias e 40 noites", "70 dias e 70 noites"], ans: 1, ref: "Gênesis 7:12 — Caiu chuva sobre a terra durante quarenta dias e quarenta noites." },
+        { id: "at_3", cat: "antigo", q: "Qual sinal Deus colocou nas nuvens como aliança com toda criatura vivente?", opts: ["Uma estrela brilhante", "O arco-íris", "Uma coluna de nuvem"], ans: 1, ref: "Gênesis 9:13 — O arco nas nuvens é o sinal da aliança eterna de Deus com a terra." },
+        { id: "at_4", cat: "antigo", q: "Em qual monte Moisés recebeu as tábuas dos Dez Mandamentos?", opts: ["Monte Sinai", "Monte Carmelo", "Monte das Oliveiras"], ans: 0, ref: "Êxodo 31:18 — No Monte Sinai, Deus entregou a Moisés as duas tábuas do Testemunho." },
+        { id: "at_5", cat: "antigo", q: "Quantas voltas ao redor de Jericó o povo deu no sétimo dia antes dos muros caírem?", opts: ["Três voltas", "Sete voltas", "Doze voltas"], ans: 1, ref: "Josué 6:15 — No sétimo dia rodearam a cidade sete vezes e os muros ruíram." },
+        { id: "at_6", cat: "antigo", q: "Qual foi o primeiro alimento enviado do céu para sustentar Israel no deserto?", opts: ["Maná", "Figos secos", "Azeite e mel"], ans: 0, ref: "Êxodo 16:31 — A casa de Israel chamou aquele pão do céu de maná." },
+
+        // Novo Testamento (6)
+        { id: "nt_1", cat: "novo", q: "Em qual cidade Jesus nasceu?", opts: ["Nazaré", "Belém da Judeia", "Cafarnaum"], ans: 1, ref: "Mateus 2:1 — Jesus nasceu em Belém da Judeia, nos dias do rei Herodes." },
+        { id: "nt_2", cat: "novo", q: "Quem batizou Jesus nas águas do rio Jordão?", opts: ["João Batista", "Simão Pedro", "André"], ans: 0, ref: "Mateus 3:13 — Jesus veio da Galileia ao Jordão para ser batizado por João." },
+        { id: "nt_3", cat: "novo", q: "Qual era a profissão de Pedro e André antes de seguirem Jesus?", opts: ["Carpinteiros", "Pescadores", "Cobradores de impostos"], ans: 1, ref: "Mateus 4:18 — Eles lançavam as redes ao mar, pois eram pescadores." },
+        { id: "nt_4", cat: "novo", q: "Qual livro da Bíblia relata a descida do Espírito Santo no dia de Pentecostes?", opts: ["Atos dos Apóstolos", "Romanos", "Hebreus"], ans: 0, ref: "Atos 2:1-4 — Todos ficaram cheios do Espírito Santo no dia de Pentecostes." },
+        { id: "nt_5", cat: "novo", q: "Qual apóstolo escreveu a maioria das cartas às igrejas no Novo Testamento?", opts: ["Paulo", "Tiago", "Judas"], ans: 0, ref: "Romanos 1:1 — Paulo, chamado para ser apóstolo, escreveu diversas epístolas de fé." },
+        { id: "nt_6", cat: "novo", q: "Segundo Gálatas 5:22, qual é a primeira virtude citada no fruto do Espírito?", opts: ["Amor", "Paciência", "Mansidão"], ans: 0, ref: "Gálatas 5:22 — O fruto do Espírito é: amor, alegria, paz, longanimidade..." },
+
+        // Personagens (6)
+        { id: "per_1", cat: "personagens", q: "Quem recebeu de seu pai Jacó uma túnica longa e colorida?", opts: ["José", "Benjamim", "Rubem"], ans: 0, ref: "Gênesis 37:3 — Israel amava José e fez-lhe uma túnica de várias cores." },
+        { id: "per_2", cat: "personagens", q: "Qual jovem pastor derrotou o gigante Golias com uma funda e uma pedra?", opts: ["Davi", "Jônatas", "Samuel"], ans: 0, ref: "1 Samuel 17:49-50 — Davi prevaleceu contra o filisteu confiando no nome do Senhor." },
+        { id: "per_3", cat: "personagens", q: "Qual rainha corajosa intercedeu pelo seu povo diante do rei Assuero?", opts: ["Ester", "Rute", "Débora"], ans: 0, ref: "Ester 7:3 — A rainha Ester pediu pela vida de seu povo e Deus concedeu livramento." },
+        { id: "per_4", cat: "personagens", q: "Quem disse à sua sogra Noemi: 'O teu povo é o meu povo, o teu Deus é o meu Deus'?", opts: ["Rute", "Ana", "Miriã"], ans: 0, ref: "Rute 1:16 — Rute demonstrou lealdade e amor fiel ao acompanhar Noemi." },
+        { id: "per_5", cat: "personagens", q: "Quem subiu em uma árvore sicômoro para conseguir ver Jesus passar em Jericó?", opts: ["Zaqueu", "Bartimeu", "Nicodemos"], ans: 0, ref: "Lucas 19:4 — Zaqueu era de pequena estatura e subiu num sicômoro para ver Jesus." },
+        { id: "per_6", cat: "personagens", q: "Qual profeta foi lançado na cova dos leões por continuar orando a Deus?", opts: ["Daniel", "Elias", "Isaías"], ans: 0, ref: "Daniel 6:16-22 — Deus enviou o seu anjo e fechou a boca dos leões para proteger Daniel." },
+
+        // Milagres (6)
+        { id: "mil_1", cat: "milagres", q: "Qual foi o primeiro milagre de Jesus registrado no Evangelho de João?", opts: ["Transformar água em vinho", "Acalmar a tempestade", "Curar um cego"], ans: 0, ref: "João 2:1-11 — Em Caná da Galileia, Jesus transformou água em vinho de excelência." },
+        { id: "mil_2", cat: "milagres", q: "Quantos pães e quantos peixes Jesus usou na primeira multiplicação para 5 mil homens?", opts: ["5 pães e 2 peixes", "7 pães e 3 peixes", "3 pães e 5 peixes"], ans: 0, ref: "João 6:9-11 — Um rapaz tinha cinco pães de cevada e dois peixinhos, e todos se fartaram." },
+        { id: "mil_3", cat: "milagres", q: "Quem caminhou sobre as águas ao encontro de Jesus no mar da Galileia?", opts: ["Pedro", "João", "Tomé"], ans: 0, ref: "Mateus 14:25-29 — Pedro desceu do barco e andou sobre as águas em direção a Jesus." },
+        { id: "mil_4", cat: "milagres", q: "Qual amigo de Jesus foi ressuscitado após quatro dias no sepulcro em Betânia?", opts: ["Lázaro", "Estêvão", "Lábaro"], ans: 0, ref: "João 11:43-44 — Jesus clamou em alta voz: 'Lázaro, vem para fora!' e ele saiu vivo." },
+        { id: "mil_5", cat: "milagres", q: "Quantos leprosos Jesus curou de uma só vez, sendo que apenas um voltou para agradecer?", opts: ["Dez leprosos", "Cinco leprosos", "Doze leprosos"], ans: 0, ref: "Lucas 17:12-17 — Dez foram purificados, e um samaritano voltou glorificando a Deus." },
+        { id: "mil_6", cat: "milagres", q: "O que Jesus disse ao mar agitado para acalmar a grande tempestade?", opts: ["'Acalma-te, emudece!'", "'Abre-te ao meio!'", "'Recua para a praia!'"], ans: 0, ref: "Marcos 4:39 — Jesus repreendeu o vento e disse ao mar: 'Acalma-te, emudece!', e houve grande bonança." },
+
+        // Salmos & Provérbios (6)
+        { id: "sal_1", cat: "salmos", q: "Como começa o famoso Salmo 23?", opts: ["'O Senhor é o meu pastor; nada me faltará'", "'Deus é o nosso refúgio e fortaleza'", "'Louvai ao Senhor todas as nações'"], ans: 0, ref: "Salmos 23:1 — O Senhor cuida de nós como um pastor amoroso." },
+        { id: "sal_2", cat: "salmos", q: "Segundo o Salmo 119:105, o que é a Palavra de Deus para os nossos pés?", opts: ["Lâmpada para os pés e luz para o caminho", "Escudo de bronze", "Água corrente"], ans: 0, ref: "Salmos 119:105 — 'Lâmpada para os meus pés é tua palavra e luz, para o meu caminho.'" },
+        { id: "sal_3", cat: "salmos", q: "O que diz Provérbios 15:1 sobre a resposta branda?", opts: ["Desvia o furor", "Aumenta a pressa", "Esconde a verdade"], ans: 0, ref: "Provérbios 15:1 — 'A resposta branda desvia o furor, mas a palavra dura suscita a ira.'" },
+        { id: "sal_4", cat: "salmos", q: "Segundo o Salmo 121:1-2, de onde vem o nosso socorro?", opts: ["Do Senhor, que fez o céu e a terra", "Dos reis da terra", "Da força dos montes"], ans: 0, ref: "Salmos 121:2 — 'O meu socorro vem do Senhor, que fez o céu e a terra.'" },
+        { id: "sal_5", cat: "salmos", q: "Complete Provérbios 3:5: 'Confia no Senhor de todo o teu coração e não te estribes...'", opts: ["'...no teu próprio entendimento'", "'...nas riquezas deste mundo'", "'...na força do teu braço'"], ans: 0, ref: "Provérbios 3:5 — Confiar no Senhor traz direção segura para nossos passos." },
+        { id: "sal_6", cat: "salmos", q: "Segundo o Salmo 46:1, o que Deus é para nós na angústia?", opts: ["Refúgio e fortaleza, socorro bem presente", "Um juiz distante", "Um silêncio profundo"], ans: 0, ref: "Salmos 46:1 — 'Deus é o nosso refúgio e fortaleza, socorro bem presente na angústia.'" },
+
+        // Parábolas (6)
+        { id: "par_1", cat: "parabolas", q: "Na parábola da ovelha perdida, o que o bom pastor faz ao encontrar a ovelha?", opts: ["Põe sobre os ombros, cheio de alegria", "Deixa no campo sozinha", "Vende na cidade"], ans: 0, ref: "Lucas 15:5 — Ele a coloca sobre os ombros com júbilo e celebra com os amigos." },
+        { id: "par_2", cat: "parabolas", q: "Na parábola do Bom Samaritano, quem parou para cuidar do homem ferido na estrada?", opts: ["Um samaritano compassivo", "Um sacerdote apressado", "Um cobrador local"], ans: 0, ref: "Lucas 10:33-34 — O samaritano moveu-se de íntima compaixão e cuidou de suas feridas." },
+        { id: "par_3", cat: "parabolas", q: "Na parábola do semeador, onde a semente deu frutos a cem, sessenta e trinta por um?", opts: ["Na boa terra", "Entre os espinhos", "À beira do caminho"], ans: 0, ref: "Mateus 13:8 — A boa terra representa o coração que ouve e compreende a Palavra." },
+        { id: "par_4", cat: "parabolas", q: "Sobre o que o homem prudente edificou sua casa, segundo a parábola de Jesus?", opts: ["Sobre a rocha", "Sobre a areia", "Sobre a madeira"], ans: 0, ref: "Mateus 7:24 — Quem ouve e pratica as palavras de Jesus edifica sua casa sobre a rocha." },
+        { id: "par_5", cat: "parabolas", q: "Qual pequena semente Jesus comparou ao Reino dos Céus por crescer e abrigar aves?", opts: ["Grão de mostarda", "Grão de trigo", "Semente de romã"], ans: 0, ref: "Mateus 13:31-32 — Embora seja a menor das sementes, cresce e torna-se uma árvore." },
+        { id: "par_6", cat: "parabolas", q: "Na parábola do filho pródigo, como o pai reagiu ao ver o filho voltar para casa?", opts: ["Correu ao encontro dele, abraçou-o e beijou-o", "Fechou a porta da casa", "Pediu que esperasse um ano"], ans: 0, ref: "Lucas 15:20 — O pai teve profunda compaixão e celebrou o retorno do filho." },
+
+        // Bônus Bênção & Desafio Rápido (6)
+        { id: "ben_1", cat: "bencao", q: "Complete o versículo de Filipenses 4:13: 'Tudo posso naquele que me...'", opts: ["'...fortalece'", "'...observa'", "'...espera'"], ans: 0, ref: "Filipenses 4:13 — 'Posso todas as coisas naquele que me fortalece.'" },
+        { id: "ben_2", cat: "bencao", q: "O que Jesus ensinou que é o maior mandamento de todos?", opts: ["Amar a Deus sobre todas as coisas e ao próximo", "Jejuar três vezes por semana", "Conhecer todas as leis antigas"], ans: 0, ref: "Mateus 22:37-39 — O amor a Deus e ao próximo resume toda a Lei e os Profetas." },
+        { id: "ben_3", cat: "bencao", q: "Segundo Mateus 11:28, o que Jesus promete aos cansados e sobrecarregados?", opts: ["'Eu vos aliviarei'", "'Eu vos darei tarefas'", "'Eu vos enviarei longe'"], ans: 0, ref: "Mateus 11:28 — 'Vinde a mim, todos os que estais cansados e oprimidos, e eu vos aliviarei.'" },
+        { id: "des_1", cat: "desafio", q: "Qual é o primeiro livro da Bíblia?", opts: ["Gênesis", "Êxodo", "Salmos"], ans: 0, ref: "Gênesis 1:1 — 'No princípio criou Deus os céus e a terra.'" },
+        { id: "des_2", cat: "desafio", q: "Qual é o último livro do Novo Testamento?", opts: ["Apocalipse", "Judas", "Atos"], ans: 0, ref: "Apocalipse 22:21 — O livro da revelação encerra as Escrituras com graça e esperança." },
+        { id: "des_3", cat: "desafio", q: "Quantos discípulos Jesus escolheu como seus doze apóstolos?", opts: ["Doze", "Sete", "Dez"], ans: 0, ref: "Lucas 6:13 — Jesus chamou seus discípulos e escolheu doze dentre eles." }
+      ];
+
+      /* =========================================================================
+         3. PERSISTÊNCIA BLINDADA COM FALLBACK EM MEMÓRIA
+         ========================================================================= */
+      const STORAGE_KEY = "roda_da_biblia_3j_v1";
+      let memoryFallback = null;
+
+      function generateRoomCode() {
+        const prefixes = ["FE", "PAZ", "LUZ", "MAR", "SOL", "VIDA"];
+        const p = prefixes[Math.floor(Math.random() * prefixes.length)];
+        const num = 100 + Math.floor(Math.random() * 899);
+        return `${p}-${num}`;
+      }
+
+      function createDefaultState() {
+        return {
+          playerCount: 3,
+          names: ["Mada", "Bruna", "Bárbara"],
+          roomCode: "FE-412",
+          soundEnabled: true,
+          inGame: false,
+          players: [
+            { name: "Mada", score: 0 },
+            { name: "Bruna", score: 0 },
+            { name: "Bárbara", score: 0 }
+          ],
+          currentPlayerIndex: 0,
+          roundNumber: 1,
+          usedQuestionIds: []
+        };
+      }
+
+      function sanitizeState(raw) {
+        const def = createDefaultState();
+        if (!raw || typeof raw !== "object") return def;
+
+        const validCount = [1, 2, 3].includes(Number(raw.playerCount)) ? Number(raw.playerCount) : 3;
+        const defaultNames = ["Mada", "Bruna", "Bárbara"];
+        const names = [0, 1, 2].map((idx) => {
+          const val = Array.isArray(raw.names) && typeof raw.names[idx] === "string" ? raw.names[idx].trim() : "";
+          return val ? val.slice(0, 18) : defaultNames[idx];
+        });
+
+        const players = [];
+        for (let i = 0; i < validCount; i++) {
+          const srcP = Array.isArray(raw.players) ? raw.players[i] : null;
+          const pName = srcP && typeof srcP.name === "string" && srcP.name.trim() ? srcP.name.trim().slice(0, 18) : names[i];
+          const pScore = srcP && typeof srcP.score === "number" && Number.isFinite(srcP.score) && srcP.score >= 0
+            ? Math.floor(srcP.score)
+            : 0;
+          players.push({ name: pName, score: pScore });
+        }
+
+        const validQIds = new Set(QUESTIONS_DB.map((q) => q.id));
+        const usedQuestionIds = Array.isArray(raw.usedQuestionIds)
+          ? raw.usedQuestionIds.filter((id) => typeof id === "string" && validQIds.has(id)).slice(-36)
+          : [];
+
+        const rawTurn = typeof raw.currentPlayerIndex === "number" && Number.isFinite(raw.currentPlayerIndex)
+          ? Math.floor(raw.currentPlayerIndex)
+          : 0;
+
+        return {
+          playerCount: validCount,
+          names,
+          roomCode: typeof raw.roomCode === "string" && raw.roomCode.trim() ? raw.roomCode.trim().slice(0, 12) : def.roomCode,
+          soundEnabled: raw.soundEnabled !== undefined ? Boolean(raw.soundEnabled) : true,
+          inGame: Boolean(raw.inGame),
+          players,
+          currentPlayerIndex: rawTurn >= 0 && rawTurn < validCount ? rawTurn : 0,
+          roundNumber: typeof raw.roundNumber === "number" && raw.roundNumber >= 1 ? Math.floor(raw.roundNumber) : 1,
+          usedQuestionIds
+        };
+      }
+
+      function loadState() {
+        try {
+          if (typeof window !== "undefined" && window.localStorage) {
+            const rawStr = window.localStorage.getItem(STORAGE_KEY);
+            if (rawStr) {
+              const clean = sanitizeState(JSON.parse(rawStr));
+              memoryFallback = JSON.parse(JSON.stringify(clean));
+              return clean;
+            }
+          }
+        } catch (e) {
+          // Usa fallback em memória se localStorage falhar
+        }
+        if (!memoryFallback) {
+          memoryFallback = createDefaultState();
+        }
+        return JSON.parse(JSON.stringify(memoryFallback));
+      }
+
+      function saveState() {
+        const clean = sanitizeState(state);
+        memoryFallback = JSON.parse(JSON.stringify(clean));
+        try {
+          if (typeof window !== "undefined" && window.localStorage) {
+            window.localStorage.setItem(STORAGE_KEY, JSON.stringify(clean));
+          }
+        } catch (e) {
+          // Mantém estado em memória quando storage é bloqueado
+        }
+      }
+
+      let state = loadState();
+      let currentRotation = 0;
+      let isSpinning = false;
+      let activeTurnData = null;
+
+      /* =========================================================================
+         4. ÁUDIO SEGURO VIA WEB AUDIO API (ATIVADO APÓS INTERAÇÃO)
+         ========================================================================= */
+      let audioCtx = null;
+      let userInteracted = false;
+
+      function markInteraction() {
+        userInteracted = true;
+      }
+
+      function getAudioCtx() {
+        if (!userInteracted || !state.soundEnabled) return null;
+        try {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (!Ctx) return null;
+          if (!audioCtx) audioCtx = new Ctx();
+          if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+          return audioCtx;
+        } catch (e) {
+          return null;
+        }
+      }
+
+      function playTick() {
+        try {
+          const ctx = getAudioCtx();
+          if (!ctx) return;
+          const now = ctx.currentTime;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(580, now);
+          osc.frequency.exponentialRampToValueAtTime(280, now + 0.03);
+          gain.gain.setValueAtTime(0.05, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.035);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.04);
+        } catch (e) {}
+      }
+
+      function playSuccessSound() {
+        try {
+          const ctx = getAudioCtx();
+          if (!ctx) return;
+          const now = ctx.currentTime;
+          const notes = [523.25, 659.25, 783.99, 1046.5];
+          notes.forEach((freq, idx) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = "triangle";
+            osc.frequency.setValueAtTime(freq, now + idx * 0.065);
+            gain.gain.setValueAtTime(0.075, now + idx * 0.065);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.065 + 0.22);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now + idx * 0.065);
+            osc.stop(now + idx * 0.065 + 0.24);
+          });
+        } catch (e) {}
+      }
+
+      function playGentleWrongSound() {
+        try {
+          const ctx = getAudioCtx();
+          if (!ctx) return;
+          const now = ctx.currentTime;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(360, now);
+          osc.frequency.exponentialRampToValueAtTime(270, now + 0.18);
+          gain.gain.setValueAtTime(0.05, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.2);
+        } catch (e) {}
+      }
+
+      /* =========================================================================
+         5. TOAST FLUTUANTE
+         ========================================================================= */
+      let toastTimer = null;
+      function showToast(msg) {
+        const container = document.getElementById("toast-container");
+        const badge = document.getElementById("toast-badge");
+        if (!container || !badge) return;
+        if (toastTimer) clearTimeout(toastTimer);
+
+        badge.textContent = msg;
+        badge.className = "toast-pill animate-toast";
+        container.classList.remove("hidden");
+        toastTimer = setTimeout(() => {
+          container.classList.add("hidden");
+        }, 2150);
+      }
+
+      /* =========================================================================
+         6. CONFIGURAÇÃO DE 1, 2 OU 3 JOGADORES
+         ========================================================================= */
+      function renderSetupScreen() {
+        document.querySelectorAll(".count-btn").forEach((btn) => {
+          btn.classList.toggle("active", Number(btn.dataset.count) === state.playerCount);
+        });
+
+        document.getElementById("field-p1").classList.remove("hidden");
+        document.getElementById("field-p2").classList.toggle("hidden", state.playerCount < 2);
+        document.getElementById("field-p3").classList.toggle("hidden", state.playerCount < 3);
+
+        document.getElementById("input-p1").value = state.names[0] || "Mada";
+        document.getElementById("input-p2").value = state.names[1] || "Bruna";
+        document.getElementById("input-p3").value = state.names[2] || "Bárbara";
+        document.getElementById("room-code-badge").textContent = `SALA: ${state.roomCode}`;
+      }
+
+      function startNewMatchFromSetup() {
+        markInteraction();
+        const defaultNames = ["Mada", "Bruna", "Bárbara"];
+        const rawInputs = [
+          document.getElementById("input-p1").value,
+          document.getElementById("input-p2").value,
+          document.getElementById("input-p3").value
+        ];
+
+        state.names = [0, 1, 2].map((i) => {
+          const clean = (rawInputs[i] || "").trim();
+          return clean ? clean.slice(0, 18) : defaultNames[i];
+        });
+
+        state.players = [];
+        for (let i = 0; i < state.playerCount; i++) {
+          state.players.push({ name: state.names[i], score: 0 });
+        }
+
+        state.currentPlayerIndex = 0;
+        state.roundNumber = 1;
+        state.inGame = true;
+        activeTurnData = null;
+
+        saveState();
+        playSuccessSound();
+        showScreen("game");
+        renderGameScreen();
+        resizeWheelCanvas();
+      }
+
+      /* =========================================================================
+         7. CANVAS DA ROLETA RESPONSIVO
+         ========================================================================= */
+      const wheelStage = document.getElementById("wheel-stage");
+      const wheelFrame = document.getElementById("wheel-frame");
+      const wheelCanvas = document.getElementById("wheel-canvas");
+      const wheelCtx = wheelCanvas.getContext("2d");
+
+      function resizeWheelCanvas() {
+        try {
+          const stageW = wheelStage ? wheelStage.clientWidth : 300;
+          const sizeCss = Math.round(Math.min(312, Math.max(195, stageW - 14)));
+          wheelFrame.style.width = `${sizeCss}px`;
+          wheelFrame.style.height = `${sizeCss}px`;
+          wheelCanvas.style.width = `${sizeCss}px`;
+          wheelCanvas.style.height = `${sizeCss}px`;
+
+          const dpr = Math.min(window.devicePixelRatio || 1, 2);
+          wheelCanvas.width = Math.round(sizeCss * dpr);
+          wheelCanvas.height = Math.round(sizeCss * dpr);
+          drawWheel();
+        } catch (e) {}
+      }
+
+      function drawWheel() {
+        if (!wheelCtx) return;
+        const w = wheelCanvas.width;
+        const h = wheelCanvas.height;
+        if (!w || !h) return;
+
+        const cx = w / 2;
+        const cy = h / 2;
+        const pad = Math.max(4, Math.round(w * 0.016));
+        const radius = Math.min(cx, cy) - pad;
+        const count = SLICES.length;
+        const arc = (Math.PI * 2) / count;
+
+        wheelCtx.clearRect(0, 0, w, h);
+
+        // Borda dourada externa
+        wheelCtx.save();
+        wheelCtx.beginPath();
+        wheelCtx.arc(cx, cy, radius + Math.max(3, Math.round(w * 0.01)), 0, Math.PI * 2);
+        wheelCtx.fillStyle = "#f59e0b";
+        wheelCtx.fill();
+        wheelCtx.restore();
+
+        for (let i = 0; i < count; i++) {
+          const slice = SLICES[i];
+          const startAngle = currentRotation + i * arc;
+          const endAngle = startAngle + arc;
+          const midAngle = startAngle + arc / 2;
+
+          wheelCtx.beginPath();
+          wheelCtx.moveTo(cx, cy);
+          wheelCtx.arc(cx, cy, radius, startAngle, endAngle);
+          wheelCtx.closePath();
+          wheelCtx.fillStyle = slice.color;
+          wheelCtx.fill();
+
+          wheelCtx.lineWidth = Math.max(2, radius * 0.014);
+          wheelCtx.strokeStyle = "#0f172a";
+          wheelCtx.stroke();
+
+          wheelCtx.save();
+          wheelCtx.translate(cx, cy);
+          wheelCtx.rotate(midAngle);
+
+          const emojiPx = Math.max(12, Math.round(radius * 0.135));
+          wheelCtx.font = `${emojiPx}px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
+          wheelCtx.textAlign = "center";
+          wheelCtx.textBaseline = "middle";
+          wheelCtx.fillText(slice.emoji, radius * 0.79, 0);
+
+          const labelPx = Math.max(9, Math.round(radius * 0.072));
+          wheelCtx.font = `800 ${labelPx}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
+          wheelCtx.fillStyle = slice.textColor;
+          wheelCtx.textAlign = "right";
+          wheelCtx.fillText(slice.label, radius * 0.63, 0.5);
+          wheelCtx.restore();
+        }
+      }
+
+      function getSliceIndexAtPointer(rotRad) {
+        const count = SLICES.length;
+        const arc = (Math.PI * 2) / count;
+        const pointerAngle = -Math.PI / 2;
+        let rel = (pointerAngle - rotRad) % (Math.PI * 2);
+        if (rel < 0) rel += Math.PI * 2;
+        return Math.floor(rel / arc) % count;
+      }
+
+      /* =========================================================================
+         8. LÓGICA DO GIRO, PERGUNTAS BÍBLICAS E ALTERNÂNCIA ENTRE 1, 2 OU 3 JOGADORES
+         ========================================================================= */
+      function pickQuestionForCategory(catId) {
+        let pool = QUESTIONS_DB.filter((q) => q.cat === catId);
+        if (pool.length === 0) pool = QUESTIONS_DB;
+
+        const unseen = pool.filter((q) => !state.usedQuestionIds.includes(q.id));
+        const candidates = unseen.length > 0 ? unseen : pool;
+        const chosen = candidates[Math.floor(Math.random() * candidates.length)];
+
+        state.usedQuestionIds.push(chosen.id);
+        if (state.usedQuestionIds.length > 36) {
+          state.usedQuestionIds.shift();
+        }
+        return chosen;
+      }
+
+      function spinWheel() {
+        markInteraction();
+        if (isSpinning) return;
+        if (activeTurnData && !activeTurnData.answered) {
+          showToast("Responda a pergunta atual antes de girar novamente!");
+          return;
+        }
+
+        isSpinning = true;
+        document.getElementById("question-card").classList.add("hidden");
+
+        const btnSpin = document.getElementById("btn-spin-wheel");
+        btnSpin.disabled = true;
+        btnSpin.textContent = "🎡 GIRANDO...";
+
+        const currentPlayer = state.players[state.currentPlayerIndex] || state.players[0];
+        document.getElementById("wheel-status-hint").textContent = `Girando para ${currentPlayer.name}...`;
+
+        const startRot = currentRotation;
+        const turns = (5 + Math.floor(Math.random() * 3)) * Math.PI * 2;
+        const randOffset = Math.random() * Math.PI * 2;
+        const targetRot = startRot + turns + randOffset;
+        const duration = 2750;
+        const startTime = performance.now();
+
+        let lastSliceIdx = getSliceIndexAtPointer(startRot);
+        const pointerEl = document.getElementById("wheel-pointer");
+
+        function animate(now) {
+          const elapsed = now - startTime;
+          const t = Math.min(elapsed / duration, 1);
+          const eased = 1 - Math.pow(1 - t, 3.2);
+
+          currentRotation = startRot + (targetRot - startRot) * eased;
+          drawWheel();
+
+          const currIdx = getSliceIndexAtPointer(currentRotation);
+          if (currIdx !== lastSliceIdx) {
+            lastSliceIdx = currIdx;
+            playTick();
+            if (pointerEl) {
+              pointerEl.classList.remove("pointer-tick");
+              void pointerEl.offsetWidth;
+              pointerEl.classList.add("pointer-tick");
+            }
+          }
+
+          if (t < 1) {
+            requestAnimationFrame(animate);
+          } else {
+            isSpinning = false;
+            btnSpin.disabled = false;
+            btnSpin.textContent = "🎡 GIRAR A RODA";
+            document.getElementById("wheel-status-hint").textContent = "Toque na roda ou no botão dourado para girar!";
+
+            const landedSlice = SLICES[getSliceIndexAtPointer(currentRotation)];
+            handleLandedSlice(landedSlice);
+          }
+        }
+
+        requestAnimationFrame(animate);
+      }
+
+      function handleLandedSlice(slice) {
+        const currentPlayer = state.players[state.currentPlayerIndex] || state.players[0];
+        let bonusAwarded = 0;
+
+        if (slice.id === "bencao") {
+          bonusAwarded = 15;
+          currentPlayer.score += bonusAwarded;
+          playSuccessSound();
+          renderGameScreen();
+          showToast(`🎁 BÔNUS BÊNÇÃO! ${currentPlayer.name} ganhou +15 pts extras!`);
+        } else {
+          playTick();
+        }
+
+        const question = pickQuestionForCategory(slice.id);
+        activeTurnData = {
+          slice,
+          question,
+          answered: false,
+          bonusAwarded
+        };
+
+        saveState();
+        renderQuestionCard();
+      }
+
+      function renderQuestionCard() {
+        if (!activeTurnData) return;
+        const { slice, question, answered } = activeTurnData;
+
+        const qCard = document.getElementById("question-card");
+        const catPill = document.getElementById("q-category-pill");
+        const ptsPill = document.getElementById("q-points-pill");
+        const promptEl = document.getElementById("q-prompt-text");
+        const optsEl = document.getElementById("q-options-list");
+        const fbEl = document.getElementById("q-feedback-box");
+        const nextBtn = document.getElementById("btn-next-turn");
+
+        catPill.textContent = `${slice.emoji} ${slice.fullName}`;
+        ptsPill.textContent = `+${slice.points} pts`;
+        promptEl.textContent = question.q;
+
+        fbEl.classList.add("hidden");
+        nextBtn.classList.add("hidden");
+
+        const letters = ["A", "B", "C"];
+        optsEl.innerHTML = question.opts
+          .map(
+            (optText, idx) => `
+              <button type="button" class="option-btn" data-opt-idx="${idx}" ${answered ? "disabled" : ""}>
+                <span class="opt-letter">${letters[idx]}</span>
+                <span>${optText}</span>
+              </button>
+            `
+          )
+          .join("");
+
+        optsEl.querySelectorAll(".option-btn").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            handleAnswerSelection(Number(btn.dataset.optIdx));
+          });
+        });
+
+        qCard.classList.remove("hidden", "animate-enter");
+        void qCard.offsetWidth;
+        qCard.classList.add("animate-enter");
+      }
+
+      function handleAnswerSelection(chosenIdx) {
+        markInteraction();
+        if (!activeTurnData || activeTurnData.answered) return;
+        activeTurnData.answered = true;
+
+        const { slice, question } = activeTurnData;
+        const isCorrect = chosenIdx === question.ans;
+        const currentPlayer = state.players[state.currentPlayerIndex] || state.players[0];
+
+        if (isCorrect) {
+          currentPlayer.score += slice.points;
+          playSuccessSound();
+        } else {
+          playGentleWrongSound();
+        }
+
+        const optButtons = document.querySelectorAll("#q-options-list .option-btn");
+        optButtons.forEach((btn, idx) => {
+          btn.disabled = true;
+          if (idx === question.ans) {
+            btn.classList.add("correct");
+          } else if (idx === chosenIdx && !isCorrect) {
+            btn.classList.add("wrong");
+          }
+        });
+
+        const fbEl = document.getElementById("q-feedback-box");
+        fbEl.className = `answer-feedback${isCorrect ? "" : " is-wrong"}`;
+        fbEl.innerHTML = isCorrect
+          ? `<strong>✨ Muito bem, ${currentPlayer.name}! +${slice.points} pontos!</strong><br/><span class="ref-tag">📖 ${question.ref}</span>`
+          : `<strong>💛 Resposta certa: ${question.opts[question.ans]}</strong><br/><span class="ref-tag">📖 ${question.ref}</span>`;
+        fbEl.classList.remove("hidden");
+
+        const nextBtn = document.getElementById("btn-next-turn");
+        const nextIdx = (state.currentPlayerIndex + 1) % state.players.length;
+        const nextPlayer = state.players[nextIdx];
+        nextBtn.textContent = state.players.length > 1
+          ? `➡️ Próxima Vez (${nextPlayer.name})`
+          : "➡️ Próxima Rodada";
+        nextBtn.classList.remove("hidden");
+
+        saveState();
+        renderGameScreen();
+      }
+
+      function advanceToNextPlayer() {
+        markInteraction();
+        if (isSpinning) return;
+
+        const totalPlayers = state.players.length;
+        const nextIdx = (state.currentPlayerIndex + 1) % totalPlayers;
+        if (nextIdx === 0) {
+          state.roundNumber += 1;
+        }
+        state.currentPlayerIndex = nextIdx;
+        activeTurnData = null;
+
+        document.getElementById("question-card").classList.add("hidden");
+        playTick();
+        saveState();
+        renderGameScreen();
+
+        const nextPlayer = state.players[state.currentPlayerIndex];
+        showToast(`✨ Agora é a vez de ${nextPlayer.name}!`);
+      }
+
+      /* =========================================================================
+         9. RENDERIZAÇÃO DO PLACAR, TELAS E PÓDIO FINAL
+         ========================================================================= */
+      function renderGameScreen() {
+        const count = state.players.length;
+        const activePlayer = state.players[state.currentPlayerIndex] || state.players[0];
+
+        document.getElementById("lbl-current-turn").textContent = `✨ Vez de: ${activePlayer.name}`;
+        document.getElementById("lbl-round-info").textContent = `Rodada ${state.roundNumber} • Sala ${state.roomCode}`;
+
+        const grid = document.getElementById("scoreboard-grid");
+        grid.className = `scoreboard-grid cols-${count}`;
+
+        grid.innerHTML = state.players
+          .map((p, idx) => {
+            const isTurn = idx === state.currentPlayerIndex;
+            return `
+              <div class="player-card${isTurn ? " active-turn" : ""}">
+                <span class="player-tag">${isTurn ? "▶ Na Vez" : `Jogador ${idx + 1}`}</span>
+                <span class="player-name">${p.name}</span>
+                <span class="player-score">${p.score} pts</span>
+              </div>
+            `;
+          })
+          .join("");
+      }
+
+      function showPodium() {
+        markInteraction();
+        if (isSpinning) return;
+
+        const ranked = state.players
+          .map((p, idx) => ({ ...p, origIndex: idx }))
+          .sort((a, b) => b.score - a.score);
+
+        const medals = ["🥇", "🥈", "🥉"];
+        const listEl = document.getElementById("podium-list");
+
+        listEl.innerHTML = ranked
+          .map((p, pos) => {
+            const isFirst = pos === 0;
+            return `
+              <div class="podium-row${isFirst ? " first" : ""}">
+                <div class="podium-left">
+                  <span class="podium-medal">${medals[pos] || "🏅"}</span>
+                  <div style="min-width: 0;">
+                    <p class="podium-name">${p.name}</p>
+                    <p style="font-size: 0.72rem; color: var(--text-muted);">${pos + 1}º Lugar • Jogador ${p.origIndex + 1}</p>
+                  </div>
+                </div>
+                <span class="podium-pts">${p.score} pts</span>
+              </div>
+            `;
+          })
+          .join("");
+
+        const leader = ranked[0];
+        document.getElementById("podium-subtitle").textContent = leader
+          ? `Destaque da partida: ${leader.name} com ${leader.score} pontos! Parabéns a todos!`
+          : "Parabéns a todos pela partida edificante!";
+
+        playSuccessSound();
+        showScreen("podium");
+      }
+
+      function showScreen(screenName) {
+        const setupEl = document.getElementById("screen-setup");
+        const gameEl = document.getElementById("screen-game");
+        const podiumEl = document.getElementById("screen-podium");
+        const backBtn = document.getElementById("btn-back-setup");
+
+        setupEl.classList.add("hidden");
+        gameEl.classList.add("hidden");
+        podiumEl.classList.add("hidden");
+
+        if (screenName === "setup") {
+          setupEl.classList.remove("hidden");
+          backBtn.classList.add("hidden");
+          renderSetupScreen();
+        } else if (screenName === "game") {
+          gameEl.classList.remove("hidden");
+          backBtn.classList.remove("hidden");
+          renderGameScreen();
+          resizeWheelCanvas();
+        } else if (screenName === "podium") {
+          podiumEl.classList.remove("hidden");
+          backBtn.classList.remove("hidden");
+        }
+      }
+
+      /* =========================================================================
+         10. EVENTOS E INICIALIZAÇÃO
+         ========================================================================= */
+      document.querySelectorAll(".count-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          markInteraction();
+          state.playerCount = Number(btn.dataset.count);
+          playTick();
+          saveState();
+          renderSetupScreen();
+        });
+      });
+
+      document.getElementById("btn-gen-room").addEventListener("click", () => {
+        markInteraction();
+        state.roomCode = generateRoomCode();
+        playTick();
+        saveState();
+        renderSetupScreen();
+      });
+
+      document.getElementById("btn-start-game").addEventListener("click", startNewMatchFromSetup);
+
+      document.getElementById("btn-spin-wheel").addEventListener("click", spinWheel);
+      document.getElementById("btn-center-spin").addEventListener("click", spinWheel);
+      wheelCanvas.addEventListener("click", spinWheel);
+
+      document.getElementById("btn-next-turn").addEventListener("click", advanceToNextPlayer);
+
+      document.getElementById("btn-finish-podium").addEventListener("click", showPodium);
+
+      document.getElementById("btn-play-again").addEventListener("click", () => {
+        markInteraction();
+        state.players.forEach((p) => { p.score = 0; });
+        state.currentPlayerIndex = 0;
+        state.roundNumber = 1;
+        activeTurnData = null;
+        document.getElementById("question-card").classList.add("hidden");
+        saveState();
+        playSuccessSound();
+        showScreen("game");
+        showToast("🔄 Nova partida iniciada!");
+      });
+
+      document.getElementById("btn-podium-setup").addEventListener("click", () => {
+        markInteraction();
+        state.inGame = false;
+        activeTurnData = null;
+        saveState();
+        showScreen("setup");
+      });
+
+      document.getElementById("btn-back-setup").addEventListener("click", () => {
+        markInteraction();
+        if (isSpinning) return;
+        state.inGame = false;
+        activeTurnData = null;
+        saveState();
+        showScreen("setup");
+      });
+
+      document.getElementById("btn-sound").addEventListener("click", () => {
+        markInteraction();
+        state.soundEnabled = !state.soundEnabled;
+        document.getElementById("btn-sound").textContent = state.soundEnabled ? "🔊" : "🔇";
+        if (state.soundEnabled) playTick();
+        saveState();
+      });
+
+      window.addEventListener("resize", () => {
+        if (!document.getElementById("screen-game").classList.contains("hidden")) {
+          resizeWheelCanvas();
+        }
+      });
+
+      window.addEventListener("load", () => {
+        document.getElementById("btn-sound").textContent = state.soundEnabled ? "🔊" : "🔇";
+        if (state.inGame && state.players.length > 0) {
+          showScreen("game");
+        } else {
+          showScreen("setup");
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
